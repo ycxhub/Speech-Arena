@@ -122,54 +122,6 @@ export async function resendInvitation(invitationId: string) {
   };
 }
 
-export async function updateUserRole(userId: string, newRole: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated" };
-
-  const authorized = await isLnlAdmin(user.id);
-  if (!authorized) return { error: "Not authorized" };
-
-  if (!["lnl_admin", "lnl_auditor", "lnl_annotator"].includes(newRole)) {
-    return { error: "Invalid role" };
-  }
-
-  const adminClient = getAdminClient();
-  const { error } = await adminClient
-    .from("lnl_user_roles")
-    .update({ role: newRole, updated_at: new Date().toISOString() })
-    .eq("user_id", userId);
-
-  if (error) return { error: error.message };
-
-  revalidatePath("/listen-and-log/admin/users");
-  return { success: true };
-}
-
-export async function removeUser(userId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated" };
-
-  const authorized = await isLnlAdmin(user.id);
-  if (!authorized) return { error: "Not authorized" };
-
-  const adminClient = getAdminClient();
-  const { error } = await adminClient
-    .from("lnl_user_roles")
-    .delete()
-    .eq("user_id", userId);
-
-  if (error) return { error: error.message };
-
-  revalidatePath("/listen-and-log/admin/users");
-  return { success: true };
-}
-
 /**
  * Syncs invitation status: if a user has lnl_user_roles and their email matches
  * a pending invitation, mark that invitation as accepted.

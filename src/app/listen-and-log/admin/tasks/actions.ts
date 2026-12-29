@@ -465,29 +465,6 @@ export async function assignUsersToTask(
   return { success: true };
 }
 
-export async function removeUserFromTask(taskId: string, userId: string) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated" };
-
-  const authorized = await isLnlAdmin(user.id);
-  if (!authorized) return { error: "Not authorized" };
-
-  const adminClient = getAdminClient();
-  const { error } = await adminClient
-    .from("lnl_task_assignments")
-    .delete()
-    .eq("task_id", taskId)
-    .eq("user_id", userId);
-
-  if (error) return { error: error.message };
-
-  revalidatePath(`/listen-and-log/admin/tasks/${taskId}`);
-  return { success: true };
-}
-
 export interface CreateTaskFromBlindTestsParams {
   modelIds: string[];
   outcome: "lost" | "won";

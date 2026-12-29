@@ -18,11 +18,3 @@ export function getProvider(slug: string): TTSProviderAdapter {
   }
   return adapter;
 }
-
-export function hasProvider(slug: string): boolean {
-  return registry.has(slug);
-}
-
-export function listProviders(): TTSProviderAdapter[] {
-  return Array.from(registry.values());
-}
