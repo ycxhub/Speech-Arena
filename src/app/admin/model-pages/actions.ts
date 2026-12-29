@@ -89,17 +89,6 @@ export async function getModelPage(id: string) {
   return data as Record<string, unknown>;
 }
 
-export async function getModelPageBySlug(slug: string) {
-  const admin = getAdminClient();
-  const { data, error } = await admin
-    .from("model_pages")
-    .select("*, providers(name, slug, logo_url)")
-    .eq("slug", slug)
-    .single();
-  if (error || !data) return null;
-  return data as Record<string, unknown>;
-}
-
 export async function getProvidersWithDefinitions(): Promise<
   { id: string; name: string; slug: string; definitions: { id: string; name: string; model_id: string }[] }[]
 > {

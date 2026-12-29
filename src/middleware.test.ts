@@ -16,18 +16,9 @@ jest.mock("@supabase/ssr", () => ({
   })),
 }));
 
-// Mock @supabase/supabase-js createClient (admin client)
-const mockAdminFrom = jest.fn();
-jest.mock("@supabase/supabase-js", () => ({
-  createClient: jest.fn(() => ({
-    from: mockAdminFrom,
-  })),
-}));
-
 // Set required env vars
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://test.supabase.co";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "test-publishable-key";
-process.env.SUPABASE_SECRET_KEY = "test-secret-key";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -126,16 +117,6 @@ describe("middleware – authenticated regular user", () => {
     mockGetUser.mockResolvedValue({
       data: { user: { id: "user-123", email: "user@test.com" } },
     });
-    // Admin check: regular user → role = 'user'
-    mockAdminFrom.mockReturnValue({
-      select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnValue({
-          single: jest.fn().mockResolvedValue({
-            data: { role: "user" },
-          }),
-        }),
-      }),
-    });
   });
 
   it("allows /blind-test", async () => {
@@ -189,18 +170,6 @@ describe("middleware – authenticated regular user", () => {
     expect(isRedirect(res)).toBe(true);
     expect(getRedirectLocation(res)).toBe("/blind-test");
   });
-
-  it("redirects /admin to /blind-test (non-admin user)", async () => {
-    const res = await middleware(makeRequest("/admin"));
-    expect(isRedirect(res)).toBe(true);
-    expect(getRedirectLocation(res)).toBe("/blind-test");
-  });
-
-  it("redirects /admin/logs to /blind-test (non-admin user)", async () => {
-    const res = await middleware(makeRequest("/admin/logs"));
-    expect(isRedirect(res)).toBe(true);
-    expect(getRedirectLocation(res)).toBe("/blind-test");
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -211,16 +180,6 @@ describe("middleware – authenticated admin user", () => {
   beforeEach(() => {
     mockGetUser.mockResolvedValue({
       data: { user: { id: "admin-456", email: "admin@test.com" } },
-    });
-    // Admin check: role = 'admin'
-    mockAdminFrom.mockReturnValue({
-      select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnValue({
-          single: jest.fn().mockResolvedValue({
-            data: { role: "admin" },
-          }),
-        }),
-      }),
     });
   });
 
@@ -259,54 +218,21 @@ describe("middleware – authenticated admin user", () => {
     expect(isRedirect(res)).toBe(true);
     expect(getRedirectLocation(res)).toBe("/blind-test");
   });
-
-  it("uses admin client (service role) for profile check, not user client", async () => {
-    const { createClient } = await import("@supabase/supabase-js");
-
-    await middleware(makeRequest("/admin"));
-
-    // Admin client should be created with the secret key
-    expect(createClient).toHaveBeenCalledWith(
-      process.env.NEXT_PUBLIC_SUPABASE_URL,
-      process.env.SUPABASE_SECRET_KEY,
-      { auth: { persistSession: false } }
-    );
-
-    // The admin client's .from() should be used for the profile query
-    expect(mockAdminFrom).toHaveBeenCalledWith("profiles");
-  });
 });
 
 // ---------------------------------------------------------------------------
-// Tests: Admin check edge cases
+// Tests: Admin role check
 // ---------------------------------------------------------------------------
 
-describe("middleware – admin check edge cases", () => {
-  it("redirects to /blind-test when profile query returns null", async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: "user-789", email: "noone@test.com" } },
-    });
-    mockAdminFrom.mockReturnValue({
-      select: jest.fn().mockReturnValue({
-        eq: jest.fn().mockReturnValue({
-          single: jest.fn().mockResolvedValue({ data: null }),
-        }),
-      }),
-    });
-
-    const res = await middleware(makeRequest("/admin"));
-    expect(isRedirect(res)).toBe(true);
-    expect(getRedirectLocation(res)).toBe("/blind-test");
-  });
-
-  it("does NOT query profiles for non-admin routes", async () => {
+describe("middleware – admin role check", () => {
+  it("leaves the /admin role check to the admin layout", async () => {
     mockGetUser.mockResolvedValue({
       data: { user: { id: "user-123", email: "user@test.com" } },
     });
 
-    await middleware(makeRequest("/blind-test"));
+    const res = await middleware(makeRequest("/admin"));
 
-    // Admin client should NOT have been called
-    expect(mockAdminFrom).not.toHaveBeenCalled();
+    expect(isRedirect(res)).toBe(false);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 });

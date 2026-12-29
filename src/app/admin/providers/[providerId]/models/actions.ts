@@ -384,33 +384,6 @@ export async function toggleModelActive(
   return {};
 }
 
-export async function bulkUpdateModelStatus(
-  modelIds: string[],
-  providerId: string,
-  active: boolean
-): Promise<{ error?: string }> {
-  const { error: authError, admin, userId } = await ensureAdmin();
-  if (authError || !admin) return { error: authError ?? "Not authenticated" };
-  if (!modelIds?.length) return { error: "No models selected" };
-
-  const { error } = await admin
-    .from("models")
-    .update({ is_active: active, updated_at: new Date().toISOString() })
-    .eq("provider_id", providerId)
-    .in("id", modelIds);
-
-  if (error) return { error: error.message };
-
-  void logAudit(admin, userId, "bulk_update_model_status", "models", undefined, {
-    model_ids: modelIds,
-    is_active: active,
-  }).catch(() => {});
-
-  revalidatePath(`/admin/providers/${providerId}/models`);
-  revalidatePath("/admin/providers");
-  return {};
-}
-
 export async function deleteModel(modelUuid: string, providerId: string): Promise<{ error?: string }> {
   const { error: authError, admin, userId } = await ensureAdmin();
   if (authError || !admin) return { error: authError ?? "Not authenticated" };

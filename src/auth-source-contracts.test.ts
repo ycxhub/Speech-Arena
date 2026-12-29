@@ -113,17 +113,15 @@ describe("sign-out route (src/app/auth/sign-out/route.ts)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Middleware contracts
+// Admin layout contracts
 // ---------------------------------------------------------------------------
 
-describe("middleware (src/middleware.ts)", () => {
-  const source = readSource("src/middleware.ts");
+describe("admin layout (src/app/admin/layout.tsx)", () => {
+  const source = readSource("src/app/admin/layout.tsx");
 
   it("uses service-role admin client for profile check (not user client)", () => {
-    // Should import createClient from @supabase/supabase-js
-    expect(source).toContain("@supabase/supabase-js");
-    // Should use SUPABASE_SECRET_KEY
-    expect(source).toContain("SUPABASE_SECRET_KEY");
+    expect(source).toContain("@/lib/supabase/admin");
+    expect(source).toContain("getAdminClient()");
   });
 
   it("admin check queries profiles table via admin client", () => {

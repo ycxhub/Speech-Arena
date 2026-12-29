@@ -181,32 +181,3 @@ export async function updateProvider(
   revalidatePath("/admin");
   return {};
 }
-
-export async function toggleProviderActive(id: string): Promise<{ error?: string }> {
-  const { error: authError, admin, userId } = await ensureAdmin();
-  if (authError || !admin) return { error: authError ?? "Not authenticated" };
-
-  const { data: provider } = await admin
-    .from("providers")
-    .select("is_active")
-    .eq("id", id)
-    .single();
-  if (!provider) return { error: "Provider not found" };
-
-  const newActive = !provider.is_active;
-  const { error } = await admin
-    .from("providers")
-    .update({ is_active: newActive, updated_at: new Date().toISOString() })
-    .eq("id", id);
-
-  if (error) return { error: error.message };
-
-  void logAudit(admin, userId, "toggle_provider_active", "providers", id, {
-    is_active: newActive,
-  }).catch(() => {});
-
-  revalidatePath("/admin/providers");
-  revalidatePath(`/admin/providers/${id}`);
-  revalidatePath("/admin");
-  return {};
-}

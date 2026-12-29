@@ -21,7 +21,3 @@ export function recordFailure(providerSlug: string): void {
 export function recordSuccess(providerSlug: string): void {
   failureCounts.set(providerSlug, 0);
 }
-
-export function getConsecutiveFailureCount(providerSlug: string): number {
-  return failureCounts.get(providerSlug) ?? 0;
-}
